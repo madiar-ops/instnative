@@ -1,3 +1,5 @@
+
+import { Platform } from "react-native";   // ← ЭТО ДОЛЖНО БЫТЬ!
 import { 
   addDoc, 
   collection, 
@@ -50,23 +52,48 @@ export const postService = {
   },
 
   // Загрузка изображения на Cloudinary
-  async uploadImage(uri) {
-    const data = new FormData();
+async uploadImage(uri) {
+  const CLOUDINARY_CLOUD_NAME = "dhpxp6rl2";              // твой cloud_name
+  const CLOUDINARY_UPLOAD_PRESET = "instnative_unsigned"; // твой preset
+
+  const CLOUDINARY_URL =
+    `https://api.cloudinary.com/v1_1/dhpxp6rl2/image/upload`;
+
+  console.log("Uploading image, uri =", uri);
+
+  const data = new FormData();
+
+  if (Platform.OS === "web") {
+    // В браузере Cloudinary ждёт либо URL, либо File/Blob
+    // Expo Web даёт uri типа blob:... — его можно передать строкой
+    data.append("file", uri);
+  } else {
+    // На телефоне (iOS/Android) — как раньше
     data.append("file", {
-      uri: uri,
+      uri,
       type: "image/jpeg",
       name: "photo.jpg",
     });
-    data.append("upload_preset", "unsigned_preset");
-    data.append("cloud_name", "dsdc5dyol");
+  }
 
-    const res = await axios.post(
-      "https://api.cloudinary.com/v1_1/dsdc5dyol/image/upload",
-      data
-    );
-    
+  data.append("upload_preset", "instnative_unsigned");
+
+  try {
+    const res = await axios.post(`https://api.cloudinary.com/v1_1/dhpxp6rl2/image/upload`, data, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+
+    console.log("Cloudinary OK:", res.data);
     return res.data.secure_url;
-  },
+  } catch (e) {
+    console.log("Cloudinary error status:", e.response?.status);
+    console.log("Cloudinary error data:", e.response?.data);
+    throw e;
+  }
+},
+
 
   // Редактирование поста
   async updatePost(postId, text) {
